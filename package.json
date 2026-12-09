@@ -1,0 +1,31 @@
+{
+ "name": "911helper",
+ "version": "2.0.0",
+ "description": "911Helper",
+ "main": "src/main.js",
+ "scripts": {
+  "start": "electron .",
+  "build": "electron-builder --win nsis"
+ },
+ "devDependencies": {
+  "electron": "^33.0.0",
+  "electron-builder": "^25.0.0"
+ },
+ "build": {
+  "appId": "app.helper911",
+  "productName": "911Helper",
+  "win": {
+   "icon": "assets/icon.ico"
+  },
+  "files": [
+   "src/**",
+   "assets/**"
+  ],
+  "nsis": {
+   "oneClick": false,
+   "allowToChangeInstallationDirectory": true,
+   "createDesktopShortcut": true
+  },
+  "artifactName": "911Helper-Setup-${version}.${ext}"
+ }
+}

@@ -1,0 +1,32 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>911Helper</title><link rel="stylesheet" href="style.css"></head>
+<body><div class="bg"></div>
+<div class="tb"><div class="wc"><button data-w="min">–</button><button data-w="max">▢</button><button data-w="close">✕</button></div></div>
+<aside><div class="logo"><img src="../assets/icon.png"><b>911Helper</b></div>
+<nav><button data-p="home" class="on">⌂ Главная</button><button data-p="history">◷ История</button><button data-p="settings">⚙ Настройки</button><button data-p="diag">∿ Диагностика</button></nav>
+<div class="status"><i></i>Готов к работе</div></aside>
+<main>
+<section id="home" class="page on">
+ <div class="card conn"><h3>Подключение приложений</h3><span class="pill" id="pill">● Подключено</span>
+  <div class="row"><div class="box"><small>Источник данных</small><b id="src">Discord</b><em id="found">Окно ищется при снимке</em></div><span class="arr">→</span>
+  <div class="box"><small>Куда переносить</small><b>911Helper</b><em>Таблица готова</em></div></div></div>
+ <div id="cap"></div>
+ <div class="card" id="res" hidden><h3>Результат</h3><img id="prev"><table id="tbl"></table></div>
+ <h3 class="h">Экспорт результата</h3>
+ <div class="exp"><button id="xl">▦ Скачать Excel</button><button id="pf">▤ Скачать PDF</button><button id="of">▣ Открыть папку</button><button data-p="diag">✚ Диагностика</button></div>
+ <div class="card last">ⓘ <span id="last">Последнее действие: —</span></div>
+</section>
+<section id="history" class="page"><div class="card"><h3>История скриншотов</h3><div id="hl" class="list"></div></div></section>
+<section id="settings" class="page"><div class="card"><h3>Внешний вид</h3>
+ <label>Тема<select id="theme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label></div>
+ <div class="card"><h3>Скриншот</h3>
+ <label>Автоснимок<input type="checkbox" id="auto"></label>
+ <label>Интервал, сек<input type="number" id="interval" min="5" max="3600"></label>
+ <label>Ручное перетаскивание вместо кнопки<input type="checkbox" id="manual"></label>
+ <label>Формат<select id="format"><option value="png">PNG</option><option value="jpg">JPG</option></select></label>
+ <label>Название окна<input type="text" id="wname"></label></div>
+ <div class="card"><h3>Система</h3><button class="big" id="sc">Добавить на рабочий стол</button><small id="scm"></small></div></section>
+<section id="diag" class="page"><div class="card"><h3>Диагностика</h3><pre id="dg"></pre></div></section>
+</main>
+<div id="ask" class="modal" hidden><div class="card"><h3>Добавить 911Helper на рабочий стол?</h3><p>Ярлык появится на рабочем столе для быстрого запуска.</p>
+<button class="big" id="yes">Добавить</button> <button id="no">Не сейчас</button></div></div>
+<script src="app.js"></script></body></html>
