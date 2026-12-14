@@ -1,32 +1,61 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>911Helper</title><link rel="stylesheet" href="style.css"></head>
-<body><div class="bg"></div>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>911Helper</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="table.css"></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></g></symbol>
+<symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="cam" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></g></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="dir" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="tbl" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 10h18M3 15h18M9 5v14M15 5v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol></defs></svg>
+<div class="bg d"></div><div class="bg l"></div>
 <div class="tb"><div class="wc"><button data-w="min">–</button><button data-w="max">▢</button><button data-w="close">✕</button></div></div>
 <aside><div class="logo"><img src="../assets/icon.png"><b>911Helper</b></div>
-<nav><button data-p="home" class="on">⌂ Главная</button><button data-p="history">◷ История</button><button data-p="settings">⚙ Настройки</button><button data-p="diag">∿ Диагностика</button></nav>
-<div class="status"><i></i>Готов к работе</div></aside>
+<nav id="nav"><i class="ind"></i><button data-p="home" class="on"><svg class="i"><use href="#home"/></svg>Главная</button><button data-p="history"><svg class="i"><use href="#clock"/></svg>История</button><button data-p="settings"><svg class="i"><use href="#gear"/></svg>Настройки</button><button data-p="diag"><svg class="i"><use href="#pulse"/></svg>Диагностика</button><button data-p="sheet"><svg class="i"><use href="#tbl"/></svg>Таблиця</button></nav>
+<div class="status"><i></i>Готов к работе<small id="ver"></small></div></aside>
 <main>
 <section id="home" class="page on">
- <div class="card conn"><h3>Подключение приложений</h3><span class="pill" id="pill">● Подключено</span>
-  <div class="row"><div class="box"><small>Источник данных</small><b id="src">Discord</b><em id="found">Окно ищется при снимке</em></div><span class="arr">→</span>
+ <div class="card conn"><h3>Подключение приложений</h3><span class="pill">● Подключено</span>
+  <div class="row"><div class="box"><small>Источник данных</small><div class="selrow"><div class="selwrap"><select id="srcSel"></select></div><button id="rf" title="Обновить список">↻</button></div><em id="found">Окно ищется при снимке</em></div><span class="arr">→</span>
   <div class="box"><small>Куда переносить</small><b>911Helper</b><em>Таблица готова</em></div></div></div>
  <div id="cap"></div>
- <div class="card" id="res" hidden><h3>Результат</h3><img id="prev"><table id="tbl"></table></div>
- <h3 class="h">Экспорт результата</h3>
- <div class="exp"><button id="xl">▦ Скачать Excel</button><button id="pf">▤ Скачать PDF</button><button id="of">▣ Открыть папку</button><button data-p="diag">✚ Диагностика</button></div>
- <div class="card last">ⓘ <span id="last">Последнее действие: —</span></div>
+ <div class="card sr" id="res" hidden><h3>Результат</h3><img id="prev"><table id="tbl"></table><p id="extra"></p><details id="rawd"><summary>Что прочитано</summary><table id="raw"></table></details></div>
+ <div class="sr"><h3 class="h">Результат</h3>
+ <div class="exp"><button id="of"><svg class="i"><use href="#dir"/></svg>Открыть папку</button><button id="cp"><svg class="i"><use href="#file"/></svg>Копировать столбец</button></div></div>
+ <div class="card last" id="lastc"><span id="last">Последнее действие: —</span></div>
 </section>
 <section id="history" class="page"><div class="card"><h3>История скриншотов</h3><div id="hl" class="list"></div></div></section>
 <section id="settings" class="page"><div class="card"><h3>Внешний вид</h3>
  <label>Тема<select id="theme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label></div>
+ <div class="card"><h3>Режимы</h3>
+ <label>СамоОтчет<input type="checkbox" id="selfrep"></label>
+ <p class="hint">СамоОтчет: распознаёт таблицу 1С по скриншотам и собирает отчёт. На главной вместо одного поля появляются кнопка «Сделать скриншот» и поле для перетаскивания. При снимке 911Helper сам скрывается, чтобы не попасть в кадр.</p>
+ <label>Автоснимок<input type="checkbox" id="auto"></label></div>
  <div class="card"><h3>Скриншот</h3>
- <label>Автоснимок<input type="checkbox" id="auto"></label>
- <label>Интервал, сек<input type="number" id="interval" min="5" max="3600"></label>
- <label>Ручное перетаскивание вместо кнопки<input type="checkbox" id="manual"></label>
+ <label>Интервал автоснимка, сек<select id="interval"><option value="10">10 сек</option><option value="15">15 сек</option><option value="30">30 сек</option><option value="60">1 мин</option><option value="120">2 мин</option><option value="300">5 мин</option><option value="600">10 мин</option></select></label>
  <label>Формат<select id="format"><option value="png">PNG</option><option value="jpg">JPG</option></select></label>
- <label>Название окна<input type="text" id="wname"></label></div>
- <div class="card"><h3>Система</h3><button class="big" id="sc">Добавить на рабочий стол</button><small id="scm"></small></div></section>
-<section id="diag" class="page"><div class="card"><h3>Диагностика</h3><pre id="dg"></pre></div></section>
+ </div>
+ <div class="card sr"><h3>Актуальність даних</h3><label>Вважати дані застарілими через<select id="stale"><option value="1">1 годину</option><option value="2">2 години</option><option value="4">4 години</option><option value="8">8 годин</option><option value="12">12 годин</option><option value="24">24 години</option><option value="48">2 доби</option><option value="72">3 доби</option></select></label><p class="hint">Після цього часу від останнього повного сканування над таблицею з’явиться «Потрібно оновити дані».</p></div>
+ <div class="card sr"><h3>Группы отчёта (порядок строк)</h3><div id="groups" class="glist"></div></div>
+ <div class="card"><h3>Система</h3><button class="big" id="sc">Добавить на рабочий стол</button></div></section>
+<section id="diag" class="page"><div class="card" id="chcard"><h3>Динаміка виконання плану</h3><div class="chtl"><select id="ch-g" title="Режим графіка"></select><select id="ch-m" title="Місяць"></select><select id="ch-y" title="Рік"></select></div><div id="ch-box"></div></div>
+ <div class="card"><h3>Диагностика</h3><pre id="dg"></pre></div>
+ <div class="card"><h3>Перевірка Windows UI Automation</h3><p class="hint">Відкрийте Pc_ekka з таблицею «План за симптомами» і натисніть кнопку: програма лише читає вікно та показує, які дані 1С віддає напряму (без OCR).</p><button class="big" id="uiap">Перевірити UI Automation</button><pre id="uiar"></pre></div></section>
+<section id="sheet" class="page"><div class="shell">
+ <div class="tbar"><select id="sh-m" title="Місяць"></select><select id="sh-y" title="Рік"></select>
+  <button id="sh-fill" class="pri rep">Заповнити план</button><button id="sh-scan" class="pri rep">Повне сканування</button><button id="sh-clear" class="rep">Очистити</button><button id="sh-xl" class="rep">Скачати Excel</button><span id="sh-pickd" class="rep pickd"></span><button id="sh-set" class="rep" title="Параметри відображення">⚙</button>
+  <span class="sp"></span><span id="sh-editbtns" hidden><button id="sh-save" class="pri">Зберегти зміни</button><button id="sh-cancel">Скасувати</button></span>
+  <button id="sh-pen" class="rep" title="Редагувати"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19l-4 1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button></div>
+ <div id="sh-state" class="stbox"></div>
+ <div class="fbar rep"><input id="sh-addr" readonly><span class="fx">fx</span><input id="sh-f" spellcheck="false" readonly></div>
+ <div class="gridwrap rep" id="sh-wrap" tabindex="0"><table id="sh-grid"></table></div>
+ <div class="hv" id="sh-hv"></div>
+ <div class="sbar"><div id="sh-sheets"><button class="stab on" data-s="report">Звіт</button><button class="stab" data-s="history">Історія</button></div><div id="sh-tabs" class="rep"></div><span id="sh-st"></span><span class="zoom rep"><button id="sh-zm" title="Зменшити">−</button><b id="sh-zv">100%</b><button id="sh-zp" title="Збільшити">+</button><button id="sh-z0" title="Скинути масштаб">100%</button></span></div>
+</div><div id="sh-modal" class="modal" hidden><div class="mbox" id="sh-mbox"></div></div></section>
 </main>
+<div id="toast"></div>
 <div id="ask" class="modal" hidden><div class="card"><h3>Добавить 911Helper на рабочий стол?</h3><p>Ярлык появится на рабочем столе для быстрого запуска.</p>
-<button class="big" id="yes">Добавить</button> <button id="no">Не сейчас</button></div></div>
-<script src="app.js"></script></body></html>
+<div class="btns"><button class="big" id="yes">Добавить</button><button id="no">Не сейчас</button></div></div></div>
+<script src="app.js"></script><script src="table.js"></script><script src="chart.js"></script></body></html>
