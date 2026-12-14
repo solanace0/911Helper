@@ -1,0 +1,20 @@
+name: build
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm install
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with: { name: 911Helper-Setup, path: dist/*.exe }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: 911Helper (build ${{ github.run_number }})
+          files: dist/*.exe
+          make_latest: true
