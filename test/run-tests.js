@@ -216,6 +216,31 @@ T('N4. Excel: двоповерхова шапка, об’єднання, зак
   assert.strictEqual(ws.getCell('E3').value, 6500);
 });
 
+// ---------- R: регресійні тести (збій Tesseract у Electron, пошук вікна 1С) ----------
+T('R1. OCR у середовищі Electron: немає «Only absolute URLs are supported» і неперехоплених винятків (Buffer та data:URL)', () => {
+  const r = require('child_process').spawnSync(process.execPath, ['-r', path.join(__dirname, 'fake-electron.js'), path.join(__dirname, 'ocr-child.js')], { encoding: 'utf8', timeout: 120000 });
+  assert.strictEqual(r.status, 0, `${r.stdout}\n${r.stderr}`); assert.ok(/WORDS \d+ \d+/.test(r.stdout), r.stdout);
+});
+T('R2. OCR: некоректний вхід → зрозуміла помилка, а наступний виклик працює (воркер відновлюється)', async () => {
+  await assert.rejects(() => ocr.recognize('relative/path/shot.png'), /Buffer|data:image/);
+  const w = await ocr.recognize(png); assert.ok(w.length > 20);
+});
+T('R3. OCR: шляхи абсолютні, файли мов на місці; langPath більше не використовується', () => {
+  assert.ok(path.isAbsolute(ocr.tessDir())); ['ukr', 'eng'].forEach(l => assert.ok(fs.statSync(path.join(ocr.tessDir(), l + '.traineddata')).size > 1e6));
+  const code = fs.readFileSync(path.join(__dirname, '../src/ocr.js'), 'utf8').replace(/\/\/.*$/gm, '');
+  assert.ok(!/langPath\s*:/.test(code), 'langPath у Electron викликає fetch локального шляху'); assert.ok(/errorHandler/.test(code) && /cacheMethod:\s*'readOnly'/.test(code));
+});
+T('R4. Вибір вікна 1С: за HWND (заголовок змінився), за частковою назвою без регістру, за процесом', () => {
+  const WF = require('../src/winfind'), wins = [{ id: 'window:1001:0', name: '1С:Предприятие - Звіт' }, { id: 'window:2002:0', name: 'Pc_ekka - План за симптомами' }, { id: 'window:3003:0', name: 'Other' }];
+  assert.strictEqual(WF.pickSource(wins, 'Pc_ekka', 1001).id, 'window:1001:0'); assert.strictEqual(WF.pickSource(wins, 'PC_EKKA', 0).id, 'window:2002:0');
+  assert.strictEqual(WF.pickSource([wins[2]], 'Pc_ekka', 555), null);
+  assert.ok(WF.procsFor('Pc_ekka').includes('1cv7s') && WF.procsFor('Pc_ekka').includes('1cv8')); assert.deepStrictEqual(WF.procsFor('Discord'), []);
+  assert.ok(!WF.CS.includes("'"), 'в C#-коді не має бути одинарних лапок'); assert.ok(/Raise/.test(WF.CS) && /EnumWindows/.test(WF.CS));
+});
+T('R5. У коді не лишилось пошуку вікна за точним/чутливим до регістру заголовком і прямих запусків PowerShell поза winfind', () => {
+  ['main', 'scanner', 'uia', 'process'].forEach(f => { const c = fs.readFileSync(path.join(__dirname, `../src/${f}.js`), 'utf8'); assert.ok(!/MainWindowTitle\.Contains/.test(c), f + ': Contains(...) чутливий до регістру'); assert.ok(!/execFile\(\s*'powershell/.test(c), f + ': PowerShell запускається поза winfind'); });
+});
+
 (async () => {
   for (const [n, f] of tests) { try { await f(); pass++; console.log('PASS', n); } catch (e) { fail++; console.log('FAIL', n, '\n   ', e.stack.split('\n').slice(0, 4).join('\n    ')); } }
   await ocr.close(); console.log(`\nПідсумок: ${pass} успішно, ${fail} з помилками`); process.exit(fail ? 1 : 0);

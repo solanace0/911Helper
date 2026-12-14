@@ -1,9 +1,9 @@
 // Читання вікна Pc_ekka через Windows UI Automation (лише читання; нічого не змінює в 1С).
 // PowerShell + System.Windows.Automation, без сторонніх бібліотек. Працює тільки у Windows.
-const { execFile } = require('child_process');
+const WF = require('./winfind');
 const P = require('./row-parser');
 
-const FINDWIN = `$p=Get-Process|Where-Object{$_.MainWindowHandle -ne 0 -and $_.MainWindowTitle.Contains($env:T)}|Select-Object -First 1; if($p){$p.MainWindowHandle.ToInt64()}`;
+// пошук вікна 1С: за процесом (1cv7s/1cv8…) або за частковим входженням назви (див. winfind.js)
 
 // Виводить рядки: "S<TAB>vPct<TAB>vView<TAB>vScrollable" та "E<TAB>text<TAB>l<TAB>t<TAB>r<TAB>b<TAB>type" (по одному на елемент)
 const DUMP = `
@@ -45,8 +45,7 @@ if($sc){[void]$sb.Append($sc+[char]10)}
 [Console]::Out.Write($sb.ToString())
 `;
 
-const ps = (script, env, timeout = 30000) => new Promise(res => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8;' + script],
-  { env: { ...process.env, ...env }, encoding: 'utf8', windowsHide: true, timeout, maxBuffer: 64 * 1024 * 1024 }, (e, o, se) => res({ out: String(o || '').replace(/^\ufeff/, ''), err: e ? (String(se || '').trim().split(/\r?\n/)[0] || e.message) : '' })));
+const ps = async (script, env, timeout = 30000) => { const r = await WF.ps(script, env, { timeout, maxBuffer: 64 * 1024 * 1024, types: false }); return { out: r.out, err: r.err }; };
 
 // Контейнерні елементи (рядок таблиці з Name = «весь рядок») дублюють текст клітинок — прибираємо їх.
 function dropContainers(w) {
@@ -73,7 +72,7 @@ async function dump(hwnd) {
 // Перевірка доступності UIA на реальному вікні (кнопка в «Діагностиці»)
 async function probe(name) {
   if (process.platform !== 'win32') return { available: false, reason: 'UI Automation працює лише у Windows' };
-  const f = await ps(FINDWIN, { T: name }, 15000), h = +String(f.out).trim();
+  const f = await WF.find(name, { procs: WF.procsFor(name) }), h = f && f.hwnd;
   if (!h) return { available: false, reason: `Вікно «${name}» не знайдено. Запустіть Pc_ekka та відкрийте таблицю «План за симптомами».` };
   const t0 = Date.now(), d = await dump(h);
   if (d.error) return { available: false, reason: d.error };
@@ -84,4 +83,4 @@ async function probe(name) {
     sample: d.words.slice(0, 12).map(w => w.t.slice(0, 40)),
     reason: ok ? 'Таблиця читається напряму' : !d.words.length ? 'Вікно не віддає текстових елементів — програма використає локальне OCR' : !pg.header ? 'Текст є, але заголовок таблиці «Макрогрупа / План / Продано» не знайдено — програма використає OCR' : 'Назви рядків є, але числа не читаються — програма використає комбінований режим' };
 }
-module.exports = { dump, probe, parseDump, dropContainers, FINDWIN, ps };
+module.exports = { dump, probe, parseDump, dropContainers, ps };
