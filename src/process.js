@@ -1,7 +1,7 @@
 // Локальна обробка зображень: підготовка -> OCR -> розбір рядків -> групування (без інтернету та API)
 const { nativeImage } = require('electron');
 const ocr = require('./ocr'), P = require('./row-parser');
-const NOT_FOUND = 'Не знайдено таблицю «План за симптомами». Відкрийте її в Pc_ekka так, щоб було видно заголовки стовпців.';
+const NOT_FOUND = 'Не знайдено таблицю «Макрогрупа / Симптом». Відкрийте в Pc_ekka «Мотивація по симптомам», у полі «Група» оберіть «Всі» і залиште таблицю повністю видимою (нічого не має її перекривати).';
 function prep(d) {
   const img = typeof d === 'string' ? nativeImage.createFromDataURL(d) : d;
   if (img.isEmpty()) throw new Error('Не вдалося прочитати зображення (потрібен PNG або JPG)');

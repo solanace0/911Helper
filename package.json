@@ -1,6 +1,6 @@
 {
   "name": "911helper",
-  "version": "3.3.1",
+  "version": "3.4.0",
   "description": "911Helper",
   "main": "src/main.js",
   "scripts": {
@@ -33,12 +33,7 @@
       "ru",
       "en-US"
     ],
-    "compression": "normal",
-    "asarUnpack": [
-      "node_modules/tesseract.js/**",
-      "node_modules/tesseract.js-core/**",
-      "assets/tessdata/**"
-    ]
+    "compression": "normal"
   },
   "dependencies": {
     "exceljs": "^4.4.0",

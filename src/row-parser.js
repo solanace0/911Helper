@@ -21,7 +21,7 @@ function parentOf(name, known = GROUPS) {
 }
 const hasSub = name => /\\/.test(String(name));
 const MAP = { 'О': '0', 'о': '0', 'O': '0', 'o': '0', 'З': '3', 'з': '3', 'Z': '3', 'z': '3', 'l': '1', 'I': '1', '|': '1', 'і': '1', 'І': '1', '!': '1', 'S': '5', 's': '5', 'б': '6', 'Б': '6', 'В': '8', 'B': '8' };
-const NUMCH = /^[\d.,\-\u00a0 OoОоЗзZzlI|іІ!SsбБВB]+$/;
+const NUMCH = /^[\d.,\-\u00a0 OoОоЗзZzlI|іІ!SsбБВB%]+$/;
 const isNumTok = t => /\d/.test(t) && NUMCH.test(t);
 // Текст -> копійки (ціле число, без помилок округлення). fixed = було виправлено літеру-цифру
 function cleanNum(t) {
@@ -40,27 +40,46 @@ function toLines(words) {
 }
 function findHeader(lines) {
   for (const l of lines) {
-    const t = l.w.map(w => norm(w.t)), hasName = t.some(x => x.startsWith('макрог')), hasCol = t.some(x => x.includes('продан') || x.startsWith('план'));
+    const t = l.w.map(w => norm(w.t)), hasName = t.some(x => x.startsWith('макрог') || x.startsWith('макро') || x.includes('симптом')), hasCol = t.some(x => x.includes('продан') || x.startsWith('план'));
     if (!(hasName && hasCol)) continue;
-    const ph = []; l.w.forEach(w => { const p = ph[ph.length - 1]; if (p && w.x0 - p.x1 < l.h * 1.6) { p.t += ' ' + w.t; p.x1 = w.x1; } else ph.push({ t: w.t, x0: w.x0, x1: w.x1 }); });
-    ph.forEach(p => { const n = norm(p.t); p.kind = n.startsWith('макрог') ? 'name' : n.startsWith('план') ? 'plan' : n.includes('продан') ? 'sales' : 'other'; p.cx = (p.x0 + p.x1) / 2; });
+    const ph = [], starts = x => /^(макро|продан|виконан|бонус|ваш|заман|залиш|цін|план([,.]|$))/.test(norm(x));   // сусідні заголовки в 1С торкаються один одного — новий стовпець починається з ключового слова
+    l.w.forEach(w => { const p = ph[ph.length - 1]; if (p && w.x0 - p.x1 < l.h * 1.6 && !starts(w.t)) { p.t += ' ' + w.t; p.x1 = w.x1; } else ph.push({ t: w.t, x0: w.x0, x1: w.x1 }); });
+    ph.forEach(p => { const n = norm(p.t); p.kind = n.startsWith('макро') || n.includes('симптом') ? 'name' : n.startsWith('план') ? 'plan' : n.includes('продан') ? 'sales' : 'other'; p.cx = (p.x0 + p.x1) / 2; });
     if (ph.some(p => p.kind === 'name') && ph.some(p => p.kind === 'plan' || p.kind === 'sales')) return { phrases: ph, cy: l.cy, h: l.h };
   }
   return null;
 }
 // Розбір однієї сторінки. state.header — заголовок із першої сторінки (якщо на цій його не видно)
+// слова рядка → токени (розряди «12 000,00» склеюються)
+function lineToks(l) {
+  const toks = []; l.w.forEach(w => { const p = toks[toks.length - 1];
+    if (p && p.num && isNumTok(w.t) && /^\d{1,3}$/.test(p.t.replace(/[^\d]/g, '')) && /^[\dOoОоЗзlIіІSsбБВB]{3}([.,]\d+)?$/.test(w.t.replace(/[\s\u00a0]/g, '')) && w.x0 - p.x1 < l.h * 1.5) { p.c = (p.c * p.t.length + w.c * w.t.length) / (p.t.length + w.t.length); p.t += w.t; p.x1 = w.x1; }
+    else toks.push({ t: w.t, x0: w.x0, x1: w.x1, c: w.c, num: isNumTok(w.t) }); });
+  return toks;
+}
+// Запасний режим: заголовок таблиці не розпізнано — визначаємо стовпці за самими рядками даних «Група \ Симптом».
+// У 1С порядок стовпців: Макрогрупа / Симптом | План, грн | Продано аптекою | Виконання, % | …  (перші два числові стовпці = план і продано)
+function guessHeader(lines, known) {
+  const nums = [], names = []; let h = 0, top = Infinity, n = 0;
+  for (const l of lines) { const toks = lineToks(l), nameTxt = toks.filter(k => !k.num).map(k => k.t).join(' ').replace(/\s+/g, ' ').trim(), nk = toks.filter(k => k.num);
+    if (!nameTxt || !nk.length || !(hasSub(nameTxt) || matchGroup(nameTxt, known) >= 0) || /^(разом|итого|всього)/.test(norm(nameTxt))) continue;
+    n++; h = l.h; top = Math.min(top, l.cy); toks.filter(k => !k.num).forEach(k => names.push(k)); nk.forEach(k => nums.push({ cx: (k.x0 + k.x1) / 2, x0: k.x0, x1: k.x1 })); }
+  if (n < 3) return null;
+  const maxNameX1 = names.reduce((a, k) => Math.max(a, k.x1), 0); nums.sort((a, b) => a.cx - b.cx);
+  const cl = []; nums.forEach(k => { const c = cl[cl.length - 1]; if (c && k.cx - c.cx < h * 3) { c.a.push(k); c.cx = c.a.reduce((x, y) => x + y.cx, 0) / c.a.length; c.x1 = Math.max(c.x1, k.x1); c.x0 = Math.min(c.x0, k.x0); } else cl.push({ a: [k], cx: k.cx, x0: k.x0, x1: k.x1 }); });
+  const cols = cl.filter(c => c.a.length >= Math.max(2, n * 0.3)); if (cols.length < 2) return null;
+  const nameX0 = names.reduce((a, k) => Math.min(a, k.x0), Infinity), nameEnd = cols[0].x0 - h * 0.5;
+  const ph = [{ t: 'Макрогрупа / Симптом', kind: 'name', x0: nameX0, x1: nameEnd, cx: (nameX0 + nameEnd) / 2 }].concat(cols.map((c, i) => ({ t: '', kind: i === 0 ? 'plan' : i === 1 ? 'sales' : 'other', x0: c.x0, x1: c.x1, cx: c.cx })));
+  return { phrases: ph, cy: top - h * 1.6, h, guessed: true, nameEnd };
+}
 function parsePage(words, state = {}, src = 'ocr') {
-  const lines = toLines(words), own = findHeader(lines), hd = own || state.header, rows = [], nameOnly = []; let total = null;
+  const lines = toLines(words), own = findHeader(lines), hd = own || state.header || guessHeader(lines, state.known || GROUPS), rows = [], nameOnly = []; let total = null;
   if (!hd) return { rows, total, header: null, nameOnly };
-  const near = x => hd.phrases.reduce((b, p) => Math.abs(p.cx - x) < Math.abs(b.cx - x) ? p : b);
+  const near = x => hd.guessed && x < hd.nameEnd ? hd.phrases[0] : hd.phrases.reduce((b, p) => Math.abs(p.cx - x) < Math.abs(b.cx - x) ? p : b);
   for (const l of lines) {
     if (own && l.cy <= hd.cy + l.h * 0.6) continue; // заголовок і все, що вище
-    // з'єднуємо розряди «12 000,00»
-    const toks = []; l.w.forEach(w => { const p = toks[toks.length - 1];
-      if (p && p.num && isNumTok(w.t) && /^\d{1,3}$/.test(p.t.replace(/[^\d]/g, '')) && /^[\dOoОоЗзlIіІSsбБВB]{3}([.,]\d+)?$/.test(w.t.replace(/[\s\u00a0]/g, '')) && w.x0 - p.x1 < l.h * 1.5) { p.c = (p.c * p.t.length + w.c * w.t.length) / (p.t.length + w.t.length); p.t += w.t; p.x1 = w.x1; }
-      else toks.push({ t: w.t, x0: w.x0, x1: w.x1, c: w.c, num: isNumTok(w.t) }); });
-    const name = [], cells = {};
-    toks.forEach(k => { const p = near((k.x0 + k.x1) / 2); if (k.num && p.kind !== 'name') (cells[p.kind] = cells[p.kind] || []).push(k); else if (p.kind === 'name' || !k.num) name.push(k); });
+    const toks = lineToks(l), name = [], cells = {};
+    toks.forEach(k => { const p = near((k.x0 + k.x1) / 2); if (p.kind === 'name') { if (!k.num || !(hd.guessed || own)) name.push(k); else if (k.num) name.push(k); } else if (k.num && !/%$/.test(k.t.trim())) (cells[p.kind] = cells[p.kind] || []).push(k); });
     const nm = name.map(k => k.t).join(' ').replace(/\s+/g, ' ').trim(); if (!nm) continue;
     const fld = a => { if (!a || !a.length) return null; const k = a[a.length - 1], r = cleanNum(k.t); return { v: r.v, fixed: r.fixed, bad: r.bad, c: Math.round(k.c), many: a.length > 1, raw: k.t }; };
     const plan = fld(cells.plan), sales = fld(cells.sales);

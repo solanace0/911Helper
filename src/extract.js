@@ -16,6 +16,7 @@ async function extractPage(deps, state, opt = {}) {
   if (deps.uia && opt.useUia !== false) {
     res.uiaTried = true;
     try { const u = await deps.uia(); if (u && u.error) res.notes.push('UIA: ' + u.error);
+      if (u && u.words) res.uiaWords = u.words;
       if (u && u.words && u.words.length) { res.scroll = u.scroll || null; const pg = P.parsePage(u.words, state, 'uia'); if (pg.header) pu = pg; else res.notes.push('UIA: таблицю «План за симптомами» у дереві елементів не знайдено'); }
       else if (u && !u.error) res.notes.push('UIA: вікно не віддає текстових елементів'); }
     catch (e) { res.notes.push('UIA: ' + e.message); }
@@ -30,7 +31,7 @@ async function extractPage(deps, state, opt = {}) {
     else if (kinds.some(k => gr.length >= 3 && !gr.some(r => r[k] && r[k].v != null))) needOcr = true; }     // одна з колонок чисел не читається
   if (!needOcr) return { ...res, ...pu, rows: pu.rows.concat(pu.nameOnly.map(zero)), nameOnly: [], method: 'uia', header: pu.header };
 
-  const words = await deps.ocr(); res.ocrUsed = true;
+  const words = await deps.ocr(); res.ocrUsed = true; res.ocrWords = words;
   const po = P.parsePage(words, { header: (pu && pu.header) || state.header, known }, 'ocr');
   if (!pu) return { ...res, rows: po.rows.concat(po.nameOnly.map(n => ({ ...zero(n), src: 'ocr' }))), total: po.total, header: po.header, nameOnly: [], method: 'ocr' };
 
@@ -62,6 +63,7 @@ function assess(R, o = {}) {
   const absent = g.filter(x => !x.n && !x.isNew).length;
   if (absent && (noTotal || R.mismatch)) reasons.push(`Не знайдено макрогруп у 1С: ${absent}`);
   const unread = g.filter(x => x.notes.some(n => n.startsWith('Не вдалося прочитати'))).length; if (unread) reasons.push(`Не вдалося прочитати значення у рядках: ${unread}`);
+  const gFound = g.filter(x => x.n).length; if (!o.limit && gFound > 0 && gFound <= 2 && g.length > 6) reasons.push(`Знайдено лише макрогруп: ${gFound} — у 1С, схоже, вибрано окрему групу, а не «Всі». Оберіть у полі «Група» значення «Всі»`);
   const review = g.filter(x => x.n && x.review).length, obtained = g.filter(x => x.n && !x.review).length;
   return { complete: reasons.length === 0, reasons, method: methodOf(st), obtained, review, notFound: absent, total: g.length, newGroups: g.filter(x => x.isNew).map(x => x.name) };
 }

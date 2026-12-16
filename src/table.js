@@ -298,6 +298,11 @@ async function scan(mode) {
   let r; try { r = await api.scanStart(name, { mode, y: Y, m: M }); } catch (e) { r = { error: e.message }; } scanning = false; closeM(); refreshState();
   if (r.error) return modal(`<h3>Не вдалося виконати сканування</h3><p>${E(r.error)}</p><div class="mb"><button id="m-no">Закрити</button></div>`, b => b.querySelector('#m-no').onclick = closeM);
   if (r.cancelled) return tst(r.partial ? 'Сканування скасовано. Часткові дані не записано в таблицю' : 'Сканування скасовано');
+  // «Автоматично все заповнити»: якщо скан повний і сумнівів немає — записуємо без вікна підтвердження
+  const cfg = await api.getCfg(), R = r.result;
+  if (R && cfg.autoSave !== false && r.complete && r.review === 0 && !(r.newGroups && r.newGroups.length && r.method !== 'uia')) {
+    const items = R.groups.map(g => g.n ? { name: g.name, plan: g.plan, sales: mode === 'plan' ? undefined : g.sales } : { name: g.name }).filter(x => x.plan !== undefined || x.sales !== undefined);
+    return apply(mode, items, R, r); }
   preview(mode, r);
 }
 let SCANDAY = 1;

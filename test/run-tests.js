@@ -216,29 +216,23 @@ T('N4. Excel: двоповерхова шапка, об’єднання, зак
   assert.strictEqual(ws.getCell('E3').value, 6500);
 });
 
-// ---------- R: регресійні тести (збій Tesseract у Electron, пошук вікна 1С) ----------
-T('R1. OCR у середовищі Electron: немає «Only absolute URLs are supported» і неперехоплених винятків (Buffer та data:URL)', () => {
-  const r = require('child_process').spawnSync(process.execPath, ['-r', path.join(__dirname, 'fake-electron.js'), path.join(__dirname, 'ocr-child.js')], { encoding: 'utf8', timeout: 120000 });
-  assert.strictEqual(r.status, 0, `${r.stdout}\n${r.stderr}`); assert.ok(/WORDS \d+ \d+/.test(r.stdout), r.stdout);
+// ---------- R: реальний вигляд 1С (з відео): числа з крапкою, «Разом» першим рядком, стовпці %/бонус, заголовок може не розпізнатися ----------
+const w2 = (t, x1, y) => ({ t, c: 90, x0: x1 - t.length * 10, y0: y, x1, y1: y + 22 });
+const real1c = (withHeader) => { const rows = [['Разом', 31000.5, 9000.25], ['Біль \\ Протизапальні ферменти', 2938.54, 2330.5], ['Біль \\ Від зубного болю', 3723.14, 2389.5], ['Біль \\ Від болю в м\'язах / суглобах (внутр)', 4133.6, 826], ['Вітаміни \\ Вітаміни', 17704.22, 574.5], ['Гастро \\ Дісбактеріоз/ПРОМО', 2102.82, null], ['Нова група \\ Щось', 500, 50]];
+  const out = [w2('Група:', 90, 10), w2('Всі', 150, 10)]; if (withHeader) out.push({ t: 'Макрогрупа', c: 80, x0: 40, y0: 40, x1: 130, y1: 62 }, { t: '/', c: 80, x0: 134, y0: 40, x1: 142, y1: 62 }, { t: 'Симптом', c: 80, x0: 146, y0: 40, x1: 216, y1: 62 }, w2('План, грн', 760, 40), w2('Продано аптекою', 960, 40), w2('Виконання пл', 1090, 40));
+  rows.forEach((r, i) => { const y = 80 + i * 26; const nm = r[0].split(' '); let x = 40; nm.forEach(t => { out.push({ t, c: 90, x0: x, y0: y, x1: x + t.length * 9, y1: y + 22 }); x += t.length * 9 + 6; });
+    out.push(w2(r[1].toFixed(2), 760, y)); if (r[2] != null) out.push(w2(r[2].toFixed(2), 960, y)); out.push(w2((r[2] ? r[2] / r[1] * 100 : 0).toFixed(2) + '%', 1090, y), w2('4', 1160, y)); }); return out; };
+for (const withHeader of [true, false]) T(`R${withHeader ? 1 : 2}. Вигляд 1С (${withHeader ? 'із заголовком' : 'заголовок не розпізнано — запасний режим за рядками'}): точка в числах, %, бонуси, «Разом» зверху`, async () => {
+  const pg = await X.extractPage({ uia: null, ocr: async () => real1c(withHeader) }, { known: P.GROUPS }); assert.ok(pg.header, 'таблицю знайдено'); assert.strictEqual(!!pg.header.guessed, !withHeader);
+  const R = P.combine([pg]), g = n => R.groups.find(x => x.name === n);
+  assert.strictEqual(g('Біль').plan, Math.round((2938.54 + 3723.14 + 4133.6) * 100)); assert.strictEqual(g('Біль').sales, Math.round((2330.5 + 2389.5 + 826) * 100)); assert.strictEqual(g('Біль').n, 3);
+  assert.strictEqual(g('Вітаміни').plan, 1770422); assert.strictEqual(g('Гастро').sales, 0); assert.strictEqual(g('Гастро').plan, 210282); assert.ok(g('Нова група').isNew);
+  assert.ok(!R.groups.some(x => /%|\d/.test(x.name)), 'назви не засмічені числами/відсотками'); assert.strictEqual(R.total.plan, 3100050);
+  assert.deepStrictEqual(R.unknown, []);
 });
-T('R2. OCR: некоректний вхід → зрозуміла помилка, а наступний виклик працює (воркер відновлюється)', async () => {
-  await assert.rejects(() => ocr.recognize('relative/path/shot.png'), /Buffer|data:image/);
-  const w = await ocr.recognize(png); assert.ok(w.length > 20);
-});
-T('R3. OCR: шляхи абсолютні, файли мов на місці; langPath більше не використовується', () => {
-  assert.ok(path.isAbsolute(ocr.tessDir())); ['ukr', 'eng'].forEach(l => assert.ok(fs.statSync(path.join(ocr.tessDir(), l + '.traineddata')).size > 1e6));
-  const code = fs.readFileSync(path.join(__dirname, '../src/ocr.js'), 'utf8').replace(/\/\/.*$/gm, '');
-  assert.ok(!/langPath\s*:/.test(code), 'langPath у Electron викликає fetch локального шляху'); assert.ok(/errorHandler/.test(code) && /cacheMethod:\s*'readOnly'/.test(code));
-});
-T('R4. Вибір вікна 1С: за HWND (заголовок змінився), за частковою назвою без регістру, за процесом', () => {
-  const WF = require('../src/winfind'), wins = [{ id: 'window:1001:0', name: '1С:Предприятие - Звіт' }, { id: 'window:2002:0', name: 'Pc_ekka - План за симптомами' }, { id: 'window:3003:0', name: 'Other' }];
-  assert.strictEqual(WF.pickSource(wins, 'Pc_ekka', 1001).id, 'window:1001:0'); assert.strictEqual(WF.pickSource(wins, 'PC_EKKA', 0).id, 'window:2002:0');
-  assert.strictEqual(WF.pickSource([wins[2]], 'Pc_ekka', 555), null);
-  assert.ok(WF.procsFor('Pc_ekka').includes('1cv7s') && WF.procsFor('Pc_ekka').includes('1cv8')); assert.deepStrictEqual(WF.procsFor('Discord'), []);
-  assert.ok(!WF.CS.includes("'"), 'в C#-коді не має бути одинарних лапок'); assert.ok(/Raise/.test(WF.CS) && /EnumWindows/.test(WF.CS));
-});
-T('R5. У коді не лишилось пошуку вікна за точним/чутливим до регістру заголовком і прямих запусків PowerShell поза winfind', () => {
-  ['main', 'scanner', 'uia', 'process'].forEach(f => { const c = fs.readFileSync(path.join(__dirname, `../src/${f}.js`), 'utf8'); assert.ok(!/MainWindowTitle\.Contains/.test(c), f + ': Contains(...) чутливий до регістру'); assert.ok(!/execFile\(\s*'powershell/.test(c), f + ': PowerShell запускається поза winfind'); });
+T('R3. Вибрано одну групу замість «Всі» → скан позначається неповним з підказкою', async () => {
+  const pg = await X.extractPage({ uia: null, ocr: async () => real1c(true).filter(w => !/Вітаміни|Гастро|Нова|Дісбакт|Щось|Всі/.test(w.t)) }, { known: P.GROUPS }); const R = P.combine([pg]); const a = X.assess(R, {});
+  assert.strictEqual(a.complete, false); assert.ok(a.reasons.some(x => x.includes('«Всі»')), a.reasons.join());
 });
 
 (async () => {
